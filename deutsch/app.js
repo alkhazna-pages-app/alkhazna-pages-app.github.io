@@ -244,6 +244,39 @@
     for (var i = 0; i < all.length; i++) if (!unitDone(all[i].unit)) return all[i];
     return all[0];
   }
+  function prefetchAudio(btn, label) {
+    var ids = [];
+    allUnits().forEach(function (x) {
+      x.unit.vocab.forEach(function (v) { if (v.a) ids.push(v.a); if (v.ae) ids.push(v.ae); });
+      x.unit.dialogue.lines.forEach(function (d) { if (d.a) ids.push(d.a); });
+    });
+    var files = [];
+    ids.forEach(function (i) { files.push("audio/" + i + ".mp3"); files.push("audio/" + i + "-slow.mp3"); });
+    var done = 0, failed = 0, i = 0;
+    btn.disabled = true;
+    function step() {
+      if (i >= files.length) {
+        btn.disabled = false;
+        state.audioDone = true;
+        save();
+        label.textContent = "خلصنا. " + done + " ملف صوت متخزن على الموبايل.";
+        btn.textContent = "متخزن ✓";
+        btn.classList.add("ghost");
+        return;
+      }
+      var batch = files.slice(i, i + 6);
+      i += batch.length;
+      Promise.all(batch.map(function (f) {
+        return fetch(f).then(function (r) { if (r.ok) done++; else failed++; }).catch(function () { failed++; });
+      })).then(function () {
+        label.textContent = "بننزّل الصوت… " + done + " من " + files.length;
+        setTimeout(step, 30);
+      });
+    }
+    label.textContent = "بننزّل الصوت… 0 من " + files.length;
+    step();
+  }
+
   function isStandalone() {
     return !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || !!navigator.standalone;
   }
@@ -852,6 +885,16 @@
       lvBox.appendChild(el("div", "gcard", '<div class="gtitle">' + esc(lv.title) + '</div><div class="bar"><i style="width:' + pct + '%"></i></div><div class="gbody">' + pct + "%</div>"));
     });
     w.appendChild(lvBox);
+    var audioBox = el("div", "grammarList");
+    audioBox.appendChild(el("div", "sectionTitle", "الصوت أوفلاين"));
+    var acard = el("div", "gcard");
+    var atext = el("div", "gbody", state.audioDone ? "كل الصوت متخزن على الموبايل. التطبيق شغال من غير نت." : "نزّل كل صوت التطبيق مرة واحدة، وبعدها كل حاجة بتشتغل من غير نت خالص.");
+    acard.appendChild(atext);
+    var abtn = el("button", "cta small" + (state.audioDone ? " ghost" : ""), state.audioDone ? "متخزن ✓ (تحديث)" : "نزّل كل الصوت");
+    abtn.onclick = function () { prefetchAudio(abtn, atext); };
+    acard.appendChild(abtn);
+    audioBox.appendChild(acard);
+    w.appendChild(audioBox);
     var qs = el("div", "grammarList");
     qs.appendChild(el("div", "sectionTitle", "نتايج التمارين"));
     var keys = Object.keys(state.quizzes);
