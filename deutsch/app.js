@@ -569,10 +569,12 @@
       card.innerHTML = '<div class="qsub">دوس على الزر واسمع الجملة، وبعدين اختار معناها الصح</div>';
       var big = el("button", "listenPlay", icon("speaker") + "<span>اسمع الجملة</span>");
       big.onclick = function () { playAudio(v.ae, false, v.ex); };
-      card.appendChild(big);
-      var slow = el("button", "listenPlay ghost", "بالراحة 0.6×");
+      var row = el("div", "listenRow");
+      row.appendChild(big);
+      var slow = el("button", "listenPlay ghost", "بالراحة");
       slow.onclick = function () { playAudio(v.ae, true, v.ex); };
-      card.appendChild(slow);
+      row.appendChild(slow);
+      card.appendChild(row);
       host.appendChild(card);
       var others = shuffle(pool.filter(function (x) { return x.ae !== v.ae; })).slice(0, 3);
       var opts = shuffle([v].concat(others));
