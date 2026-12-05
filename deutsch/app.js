@@ -62,7 +62,31 @@
     }
     return best;
   }
-  function speak(text, slow, onend) {
+  var AUDIO_BASE = "audio/";
+  var currentAudio = null;
+  function playAudio(id, slow, fallbackText, onend) {
+    if (currentAudio) { try { currentAudio.pause(); } catch (e) {} currentAudio = null; }
+    if (!id) { ttsSpeak(fallbackText, slow, onend); return; }
+    var a = new Audio(AUDIO_BASE + id + (slow ? "-slow" : "") + ".mp3");
+    a.preservesPitch = true;
+    a.mozPreservesPitch = true;
+    a.webkitPreservesPitch = true;
+    var done = false;
+    function fallback() {
+      if (done) return; done = true;
+      ttsSpeak(fallbackText || "", slow, onend);
+    }
+    a.onerror = fallback;
+    a.onended = function () { done = true; if (onend) onend(); };
+    currentAudio = a;
+    var pr = a.play();
+    if (pr && pr.catch) pr.catch(fallback);
+  }
+  function stopAudio() {
+    if (currentAudio) { try { currentAudio.pause(); } catch (e) {} currentAudio = null; }
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  function ttsSpeak(text, slow, onend) {
     if (!window.speechSynthesis) { toast("الموبايل ده مش بيدعم النطق."); return; }
     try { window.speechSynthesis.cancel(); } catch (e) {}
     var u = new SpeechSynthesisUtterance(text);
@@ -78,12 +102,13 @@
       toast("مفيش صوت " + LANG.title + " متسطّب على الموبايل. من الإعدادات: اللغة والإدخال ← إخراج النص لكلام ← نزّل صوت اللغة.");
     }
   }
+  var seqTimer = null;
   function speakSeq(list, idx) {
     idx = idx || 0;
     if (idx >= list.length) { highlightLine(-1); return; }
     highlightLine(idx);
-    speak(list[idx].w, false, function () {
-      setTimeout(function () { speakSeq(list, idx + 1); }, 350);
+    playAudio(list[idx].a, false, list[idx].w, function () {
+      seqTimer = setTimeout(function () { speakSeq(list, idx + 1); }, 420);
     });
   }
   var hlTimer = null;
@@ -104,6 +129,7 @@
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m20.5 20.5-4.6-4.6"/>',
     grammar: '<path d="M3 15.5 15.5 3l5.5 5.5L8.5 21z"/><path d="M7.5 11l2 2M10.5 8l2 2M13.5 5l2 2"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    download: '<path d="M12 4v10"/><path d="m8 11 4 4 4-4"/><path d="M5 19h14"/>',
     home: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
     speaker: '<path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15.5 8.8a4.5 4.5 0 0 1 0 6.4"/>',
     flame: '<path d="M12 3c3.2 4 6 5.6 6 9.2A6 6 0 0 1 6 12.2C6 10 7 8.4 8.6 6.8"/><path d="M12 20a2.6 2.6 0 0 0 2.6-2.6c0-1.6-1.3-2.4-2.6-4.4-1.3 2-2.6 2.8-2.6 4.4A2.6 2.6 0 0 0 12 20z"/>'
@@ -147,8 +173,8 @@
     return state.words[k];
   }
   var BOX_DAYS = [0, 1, 2, 4, 8, 16];
-  function gradeWord(unitId, w, ok) {
-    var ws = wordState(unitId, w);
+  function gradeKey(key, ok) {
+    var ws = state.words[key] || (state.words[key] = { box: 0, due: 0, seen: 0, right: 0, wrong: 0 });
     ws.seen = (ws.seen || 0) + 1;
     if (ok) {
       ws.right = (ws.right || 0) + 1;
@@ -161,6 +187,7 @@
     ws.due = Date.now() + (ws.box <= 1 ? 10 * 60 * 1000 : days * 86400000);
     save();
   }
+  function gradeWord(unitId, w, ok) { gradeKey(wordKey(unitId, w), ok); }
   function unitProgress(u) {
     var total = u.vocab.length, seen = 0, known = 0;
     u.vocab.forEach(function (v) {
@@ -197,7 +224,12 @@
     allUnits().forEach(function (x) {
       x.unit.vocab.forEach(function (v) {
         var ws = state.words[wordKey(x.unit.id, v.w)];
-        if (ws && ws.seen && ws.due <= Date.now()) out.push({ unit: x.unit, level: x.level, v: v, ws: ws });
+        if (!ws || !ws.seen) return;
+        if (ws.due <= Date.now()) out.push({ kind: "w", key: wordKey(x.unit.id, v.w), unit: x.unit, level: x.level, v: v, ws: ws });
+        if (v.ae && ws.box >= 1) {
+          var ss = state.words["s:" + v.ae];
+          if (ss && ss.due <= Date.now()) out.push({ kind: "s", key: "s:" + v.ae, unit: x.unit, level: x.level, v: v, ws: ss });
+        }
       });
     });
     out.sort(function (a, b) { return a.ws.due - b.ws.due; });
@@ -211,6 +243,13 @@
     var all = allUnits();
     for (var i = 0; i < all.length; i++) if (!unitDone(all[i].unit)) return all[i];
     return all[0];
+  }
+  function isStandalone() {
+    return !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || !!navigator.standalone;
+  }
+  function installApp() {
+    if (window.__deferredPrompt) { window.__deferredPrompt.prompt(); window.__deferredPrompt = null; return; }
+    toast("من ⋮ في كروم اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».");
   }
   function shuffle(a) {
     a = a.slice();
@@ -349,6 +388,7 @@
     grid.appendChild(tile(icon("search"), "قاموسي", totalWords() + " كلمة بالصوت", "", function () { go({ name: "dict" }); }));
     grid.appendChild(tile(icon("grammar"), "القواعد", grammarCount() + " قاعدة مشروحة بالمصري", "", function () { go({ name: "grammar" }); }));
     grid.appendChild(tile(icon("chart"), "تقدمي", "إحصائياتك ونتايج الاختبارات", "", function () { go({ name: "progress" }); }));
+    if (!isStandalone()) grid.appendChild(tile(icon("download"), "ثبّت التطبيق", "خليه أيقونة على الشاشة", "warm", function () { installApp(); }));
     w.appendChild(grid);
 
     var sec = el("div", "sectionTitle", "المستويات");
@@ -401,7 +441,7 @@
     var w = el("div", "view");
     w.appendChild(topBar(u.title, u.goal, true));
     var tabs = el("div", "tabs");
-    var defs = [["words", "كلمات"], ["grammar", "قاعدة"], ["dialogue", "حوار"], ["quiz", "تمرين"]];
+    var defs = [["words", "كلمات"], ["grammar", "قاعدة"], ["dialogue", "حوار"], ["listen", "استماع"], ["quiz", "تمرين"]];
     defs.forEach(function (d) {
       var b = el("button", "tab" + (tab === d[0] ? " on" : ""), d[1]);
       b.onclick = function () { go({ name: "unit", unit: u, level: route.level, tab: d[0] }); };
@@ -412,18 +452,19 @@
     if (tab === "words") w.appendChild(tabWords(u));
     else if (tab === "grammar") w.appendChild(tabGrammar(u));
     else if (tab === "dialogue") w.appendChild(tabDialogue(u));
+    else if (tab === "listen") w.appendChild(tabListen(u));
     else w.appendChild(tabQuizStart(u));
     return w;
   }
 
-  function audioBtns(text) {
+  function audioBtns(text, id) {
     var box = el("div", "audiobtns");
     var b1 = el("button", "abtn", icon("speaker"));
     b1.setAttribute("aria-label", "اسمع");
-    b1.onclick = function (e) { e.stopPropagation(); speak(text, false); };
+    b1.onclick = function (e) { e.stopPropagation(); playAudio(id, false, text); };
     var b2 = el("button", "abtn slow", "0.6×");
     b2.setAttribute("aria-label", "اسمع بالراحة");
-    b2.onclick = function (e) { e.stopPropagation(); speak(text, true); };
+    b2.onclick = function (e) { e.stopPropagation(); playAudio(id, true, text); };
     box.appendChild(b1); box.appendChild(b2);
     return box;
   }
@@ -440,13 +481,13 @@
         (v.tr ? '<div class="wtr">' + esc(v.tr) + "</div>" : "") +
         '<div class="war">' + esc(v.ar) + "</div>";
       head.appendChild(txt);
-      head.appendChild(audioBtns(v.w));
+      head.appendChild(audioBtns(v.w, v.a));
       card.appendChild(head);
       if (v.ex) {
         var ex = el("div", "wex");
         ex.innerHTML = '<div class="exline">' + esc(v.ex) + "</div>" +
           '<div class="exar">' + esc(v.exAr || "") + "</div>";
-        ex.appendChild(audioBtns(v.ex));
+        ex.appendChild(audioBtns(v.ex, v.ae));
         card.appendChild(ex);
       }
       box.appendChild(card);
@@ -481,7 +522,7 @@
     var play = el("button", "playAll", "▶ اسمع الحوار كله");
     play.onclick = function () { speakSeq(d.lines, 0); };
     var stop = el("button", "playAll ghost", "■ وقف");
-    stop.onclick = function () { try { window.speechSynthesis.cancel(); } catch (e) {} highlightLine(-1); };
+    stop.onclick = function () { clearTimeout(seqTimer); stopAudio(); highlightLine(-1); };
     head.appendChild(play); head.appendChild(stop);
     box.appendChild(head);
     d.lines.forEach(function (l, i) {
@@ -490,13 +531,74 @@
       var who = el("div", "dwho", esc(l.who));
       var body = el("div", "dbody");
       body.innerHTML = '<div class="dtext">' + esc(l.w) + "</div>" + '<div class="dar">' + esc(l.ar) + "</div>";
-      body.appendChild(audioBtns(l.w));
+      body.appendChild(audioBtns(l.w, l.a));
       row.appendChild(who); row.appendChild(body);
       box.appendChild(row);
     });
     var next = el("button", "cta small", "يلا نتمرن ›");
     next.onclick = function () { go({ name: "unit", unit: u, level: route.level, tab: "quiz" }); };
     box.appendChild(next);
+    return box;
+  }
+
+
+  function tabListen(u) {
+    var box = el("div", "listenBox");
+    var pool = u.vocab.filter(function (v) { return v.ex; });
+    var qs = shuffle(pool).slice(0, Math.min(4, pool.length));
+    var idx = 0, score = 0;
+    var host = el("div", "listenHost");
+    box.appendChild(host);
+
+    function draw() {
+      host.innerHTML = "";
+      if (idx >= qs.length) {
+        var done = el("div", "resultCard good");
+        done.innerHTML = '<div class="rbig">' + score + "/" + qs.length + '</div><div class="rtext">سمعت وفهمت ' + score + " من " + qs.length + "</div>";
+        host.appendChild(done);
+        var nx = el("button", "cta", "روح للتمرين الكتابي ›");
+        nx.onclick = function () { go({ name: "unit", unit: u, level: route.level, tab: "quiz" }); };
+        host.appendChild(nx);
+        return;
+      }
+      var v = qs[idx];
+      var head = el("div", "listenHead");
+      head.innerHTML = '<div class="qkind">اسمع واختار</div><div class="lcount">' + (idx + 1) + " من " + qs.length + "</div>";
+      host.appendChild(head);
+      var card = el("div", "qcard");
+      card.innerHTML = '<div class="qsub">دوس على الزر واسمع الجملة، وبعدين اختار معناها الصح</div>';
+      var big = el("button", "listenPlay", icon("speaker") + "<span>اسمع الجملة</span>");
+      big.onclick = function () { playAudio(v.ae, false, v.ex); };
+      card.appendChild(big);
+      var slow = el("button", "listenPlay ghost", "بالراحة 0.6×");
+      slow.onclick = function () { playAudio(v.ae, true, v.ex); };
+      card.appendChild(slow);
+      host.appendChild(card);
+      var others = shuffle(pool.filter(function (x) { return x.ae !== v.ae; })).slice(0, 3);
+      var opts = shuffle([v].concat(others));
+      var wrap = el("div", "qopts");
+      var locked = false;
+      opts.forEach(function (o) {
+        var b = el("button", "qopt", esc(o.exAr));
+        b.onclick = function () {
+          if (locked) return;
+          locked = true;
+          var ok = o.ae === v.ae;
+          b.classList.add(ok ? "right" : "wrong");
+          if (!ok) {
+            var all = wrap.querySelectorAll(".qopt");
+            for (var i = 0; i < all.length; i++) if (all[i].textContent === v.exAr) all[i].classList.add("right");
+          } else { score++; }
+          var nextB = el("button", "cta small", "التالي ›");
+          nextB.onclick = function () { idx++; draw(); };
+          wrap.appendChild(nextB);
+        };
+        wrap.appendChild(b);
+      });
+      host.appendChild(wrap);
+      playAudio(v.ae, false, v.ex);
+    }
+    draw();
     return box;
   }
 
@@ -643,11 +745,16 @@
       '<div class="qbar"><i style="width:' + Math.round((route.ri / route.rq.length) * 100) + '%"></i></div>';
     w.appendChild(prog);
     var card = el("div", "flashCard");
-    card.innerHTML = '<div class="fcword">' + esc(item.v.w) + "</div>" +
-      (item.v.tr ? '<div class="fctr">' + esc(item.v.tr) + "</div>" : "") +
-      '<div class="fcanswer" id="fcans" hidden><div class="fcar">' + esc(item.v.ar) + "</div>" +
-      (item.v.ex ? '<div class="fcex">' + esc(item.v.ex) + "</div>" : "") + "</div>";
-    card.appendChild(audioBtns(item.v.w));
+    var front = item.kind === "s" ? item.v.ex : item.v.w;
+    var frontId = item.kind === "s" ? item.v.ae : item.v.a;
+    var back = item.kind === "s" ? item.v.exAr : item.v.ar;
+    var backEx = item.kind === "s" ? item.v.w + " — " + item.v.ar : (item.v.ex || "");
+    card.innerHTML = '<div class="fckind">' + (item.kind === "s" ? "جملة" : "كلمة") + "</div>" +
+      '<div class="fcword' + (item.kind === "s" ? " sent" : "") + '">' + esc(front) + "</div>" +
+      (item.kind === "w" && item.v.tr ? '<div class="fctr">' + esc(item.v.tr) + "</div>" : "") +
+      '<div class="fcanswer" id="fcans" hidden><div class="fcar">' + esc(back) + "</div>" +
+      (backEx ? '<div class="fcex">' + esc(backEx) + "</div>" : "") + "</div>";
+    card.appendChild(audioBtns(front, frontId));
     w.appendChild(card);
     var show = el("button", "cta", "إظهر المعنى");
     show.onclick = function () {
@@ -660,14 +767,14 @@
     actions.id = "reviewActions";
     var no = el("button", "cta small ghost", "مش فاكرها");
     no.onclick = function () {
-      gradeWord(item.unit.id, item.v.w, false);
+      gradeKey(item.key, false);
       route.rq.push(item);
       route.ri++;
       render();
     };
     var yes = el("button", "cta small", "فاكرها");
     yes.onclick = function () {
-      gradeWord(item.unit.id, item.v.w, true);
+      gradeKey(item.key, true);
       route.ri++;
       render();
     };
@@ -835,6 +942,7 @@
     window.addEventListener("beforeinstallprompt", function (e) {
       e.preventDefault();
       deferred = e;
+      window.__deferredPrompt = e;
       if (installBtn) installBtn.hidden = false;
     });
     if (installBtn) {
