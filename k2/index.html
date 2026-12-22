@@ -99,7 +99,7 @@ tr.tot td{background:#F7F8F9;font-weight:700}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">التزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">دائنين</button><button id="t7" onclick="tab(10)">الخطة</button><button id="t6" onclick="tab(8)">جداول</button></nav>
 <script>
-var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v16',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v17',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -496,19 +496,30 @@ function shCard(){var m=today().slice(0,7),d=0,n=0,u=0;
  return '<div class="card"><h3>مصاريف الورديات (الشهر)</h3>'+kvT('الوردية','المبلغ',[['وردية النهار',fmt(d),'in'],[shLabel(),fmt(n),'debt'],['مش محدد',fmt(u),'']],true)+'<input id="shnm" placeholder="اسم وردية الليل (اختياري)" value="'+esc(CFG.shN||'')+'" style="margin-top:8px"><button class="sm" onclick="shSet()">حفظ الاسم</button><small>بيتحسب من مصاريف التاكسي اللي اتحددتلها وردية.</small></div>'}
 function shAcct(){var m=today().slice(0,7);
  var rows=D.filter(function(x){return (x.type==='in'||x.type==='out')&&!x.ajal&&!(x.type==='out'&&inL(NOFROM,x.cat))&&x.date}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id});
- var bal={d:0,n:0},carry=null,cur={d:{i:0,o:0},n:{i:0,o:0},u:{i:0,o:0}};
+ var st={d:{def:0,i:0,o:0,abs:0,skip:0,defStart:0},n:{def:0,i:0,o:0,abs:0,skip:0,defStart:0}},u={i:0,o:0},started={d:0,n:0};
  rows.forEach(function(x){var dd=x.sh?(x.sh.d||0):0,nn=x.sh?(x.sh.n||0):0;
-  if(x.date.slice(0,7)<m){if(x.type==='in'){bal.d+=dd;bal.n+=nn}else{bal.d-=dd;bal.n-=nn}return}
+  var inM=(x.date.slice(0,7)===m),past=(x.date.slice(0,7)<m);
   if(x.date.slice(0,7)>m)return;
-  if(carry===null)carry={d:Math.min(0,bal.d),n:Math.min(0,bal.n)};
-  if(!x.sh||(!dd&&!nn)){cur.u[x.type==='in'?'i':'o']+=x.amount;return}
-  if(x.type==='in'){cur.d.i+=dd;cur.n.i+=nn}else{cur.d.o+=dd;cur.n.o+=nn}});
- if(carry===null)carry={d:Math.min(0,bal.d),n:Math.min(0,bal.n)};
- var mk=function(o){return {i:o.i,o:o.o,carry:o.carry,net:Math.round((o.i-o.o+o.carry)*100)/100}};
- return {m:m,carry:carry,u:cur.u,d:mk({i:cur.d.i,o:cur.d.o,carry:carry.d}),n:mk({i:cur.n.i,o:cur.n.o,carry:carry.n})}}
+  if(!x.sh||(!dd&&!nn)){if(inM)u[x.type==='in'?'i':'o']+=x.amount;return}
+  ['d','n'].forEach(function(k){var sh=k==='d'?dd:nn;if(!sh)return;
+   var S=st[k];
+   if(past){ if(x.type==='out')S.def+=sh; else if(!x.noDef)S.def=Math.max(0,S.def-x.amount); return}
+   if(!inM)return;
+   if(!started[k]){S.defStart=S.def;started[k]=1}
+   if(x.type==='out'){S.o+=sh;S.def+=sh}
+   else{S.i+=x.amount;if(x.noDef)S.skip+=x.amount;else{var ab=Math.min(S.def,x.amount);S.def=Math.round((S.def-ab)*100)/100;S.abs=Math.round((S.abs+ab)*100)/100}}});
+ });
+ ['d','n'].forEach(function(k){if(!started[k])st[k].defStart=st[k].def});
+ var mk=function(S){return {i:S.i,o:S.o,defStart:S.defStart,def:S.def,abs:S.abs,skip:S.skip,net:Math.round((S.i-S.o-S.abs)*100)/100}};
+ return {m:m,u:u,d:mk(st.d),n:mk(st.n)}}
 function shCard2(){var a=shAcct(),lab=shLabel();
- var row=function(name,o){var net=o.net;return '<div class="row" style="padding:6px 0"><span><b>'+name+'</b><small>دخل '+fmt(o.i)+' - نصيبه من المصاريف '+fmt(o.o)+(o.carry<0?' - عجز مرحّل '+fmt(-o.carry):'')+'</small></span><span class="'+(net<0?'out':'in')+'" style="font-weight:700">'+(net<0?'عليه '+fmt(-net):'ليه '+fmt(net))+'</span></div>'};
- return '<div class="card"><h3>حساب الورديات (الشهر)</h3>'+row('وردية النهار',a.d)+row(lab,a.n)+(a.u.i||a.u.o?'<div class="row" style="padding:4px 0"><span><small>من غير وردية: دخل '+fmt(a.u.i)+' - مصاريف '+fmt(a.u.o)+'</small></span><span></span></div>':'')+'<small>كل وردية ليها حسابها لوحدها: دخلها ناقص نصيبها من المصاريف. لو نصيبها أكتر من دخلها، العجز بيتخصم من أول دخل جاي لنفس الوردية.</small><input id="shnm" placeholder="اسم وردية الليل (اختياري)" value="'+esc(CFG.shN||'')+'"><button class="sm" onclick="shSet()">حفظ الاسم</button></div>'}
+ var row=function(name,o){var net=o.net;
+  var bits=['دخل '+fmt(o.i),'مصاريف '+fmt(o.o)];
+  if(o.abs>0)bits.push('عجز اتحصّل '+fmt(o.abs));
+  if(o.skip>0)bits.push('دخل من غير خصم '+fmt(o.skip));
+  if(o.def>0)bits.push('عجز لسه عليه '+fmt(o.def));
+  return '<div class="row" style="padding:6px 0"><span><b>'+name+'</b><small>'+bits.join(' - ')+'</small></span><span class="'+(net<0||o.def>0?'out':'in')+'" style="font-weight:700">'+(o.def>0?('عليه '+fmt(o.def)):('ليه '+fmt(net)))+'</span></div>'};
+ return '<div class="card"><h3>حساب الورديات (الشهر)</h3>'+row('وردية النهار',a.d)+row(lab,a.n)+(a.u.i||a.u.o?'<div class="row" style="padding:4px 0"><span><small>من غير وردية: دخل '+fmt(a.u.i)+' - مصاريف '+fmt(a.u.o)+'</small></span><span></span></div>':'')+'<small>كل وردية ليها حسابها لوحدها: دخلها ناقص نصيبها من المصاريف. لو نصيبها أكتر من دخلها، العجز يفضل عليها ويتخصم من أول دخل جاي — إلا لو اخترت وقت التسجيل «من غير خصم العجز».</small><input id="shnm" placeholder="اسم وردية الليل (اختياري)" value="'+esc(CFG.shN||'')+'"><button class="sm" onclick="shSet()">حفظ الاسم</button></div>'}
 function add(){var a=parseFloat(g('a'));
  if(!(a>0)){msg='اكتب المبلغ الأول';render();return}
  if(QCAT){if(!store){msg='المتصفح مش بيسمح بالحفظ';render();return}
@@ -553,7 +564,7 @@ function add(){var a=parseFloat(g('a'));
  if(type==='out'){var shv=g('sh');
   if(shv){if(shv.indexOf('الاتنين')>=0){var sd=Math.round((parseFloat(g('shd'))||0)*100)/100;if(sd<0)sd=0;if(sd>a)sd=a;e.sh={d:sd,n:Math.round((a-sd)*100)/100}}
    else if(shv.indexOf('الليل')>=0)e.sh={d:0,n:a};else e.sh={d:a,n:0}}}
- if(type==='in'){var isv=g('ish')||'';e.sh=isv.indexOf('الليل')>=0?{d:0,n:a}:{d:a,n:0}}
+ if(type==='in'){var isv=g('ish')||'';e.sh=isv.indexOf('الليل')>=0?{d:0,n:a}:{d:a,n:0};if(g('idef')==='1')e.noDef=1}
  if(WSPLIT&&(type==='in'||type==='out')){e.wparts=WLS.map(function(pp){return {w:pp.w,a:Math.round((parseFloat(pp.a)||0)*100)/100}});e.wallet=e.wparts[0].w;WSPLIT=false;WLS=[]}
  D.push(e);
  var shm='';
@@ -666,6 +677,7 @@ function edHtml(){if(!ED)return '';
  var isDebt=x.type==='owe'||x.type==='lent';
  o+='<h3>تعديل '+T[x.type]+(x.type==='out'||x.type==='in'?' - '+esc(x.cat):'')+'</h3>';
  if((x.type==='in'||x.type==='out')&&!x.ajal)o+=lb('الوردية (دي بتحدد حساب الوردية)')+'<select id="ed_sh" style="border-color:#1b7f3b"><option value="d"'+((!(x.amount>0)?x.shk!=='n':(x.sh&&!(x.sh.n>0&&!(x.sh.d>0))))?' selected':'')+'>وردية النهار</option><option value="n"'+((!(x.amount>0)?x.shk==='n':(x.sh&&x.sh.n>0&&!(x.sh.d>0)))?' selected':'')+'>'+esc(shLabel())+'</option><option value="split"'+((x.sh&&x.sh.n>0&&x.sh.d>0)?' selected':'')+'>الاتنين (مقسوم)</option><option value="-"'+(!x.sh?' selected':'')+'>مش محدد</option></select>';
+ if(x.type==='in')o+=lb('العجز المرحّل')+'<select id="ed_ndef"><option value=""'+(!x.noDef?' selected':'')+'>يتخصم من الدخل ده (زي العادة)</option><option value="1"'+(x.noDef?' selected':'')+'>من غير خصم العجز</option></select>';
  o+=lb('المبلغ')+'<input id="ed_a" type="number" inputmode="decimal" value="'+x.amount+'">';
  if((x.type==='in'||x.type==='out')&&!x.link&&!x.qid)o+=lb('البند')+'<select id="ed_c" onchange="if(this.value===\'__new\'){var q=document.getElementById(\'ed_newc\');if(q){q.style.display=\'block\';q.focus()}}">'+edOpts(CATS[x.type],x.cat)+'<option value="__new"'+(NEWC?' selected':'')+'>➕ إضافة بند جديد</option></select><input id="ed_newc" placeholder="اسم البند الجديد" style="display:none">';
  if(isDebt)o+=lb('الاسم')+'<input id="ed_w" value="'+esc(x.who||x.cat)+'">';
@@ -673,6 +685,7 @@ function edHtml(){if(!ED)return '';
  else if(!x.ajal)o+=lb('المحفظة')+'<select id="ed_wl">'+(isDebt?'<option value="">من غير محفظة</option>':'')+edOpts(W,x.wallet||(isDebt?'':W[0]))+'</select>';
  if(x.type==='out'&&!x.ajal&&!inL(NOFROM,x.cat))o+=lb('يتخصم من')+'<select id="ed_fr"><option value="__keep">'+(x.froms?'زي ما هو (مقسّم على أكتر من إيراد)':'زي ما هو'+(x.from?': '+esc(x.from):''))+'</option><option value="">تلقائي</option>'+CATS.in.map(function(c){return '<option>'+esc(c)+'</option>'}).join('')+'<option value="-">مش متخصم من إيراد معين</option></select><div id="ed_ms">'+msrcHtml('e')+'</div>';
  if((x.type==='in'||x.type==='out')&&!x.ajal)o+=lb('الوردية')+'<select id="ed_sh"><option value="d"'+((!(x.amount>0)?x.shk!=='n':(x.sh&&!(x.sh.n>0&&!(x.sh.d>0))))?' selected':'')+'>وردية النهار</option><option value="n"'+((!(x.amount>0)?x.shk==='n':(x.sh&&x.sh.n>0&&!(x.sh.d>0)))?' selected':'')+'>وردية الليل</option><option value="split"'+((x.sh&&x.sh.n>0&&x.sh.d>0)?' selected':'')+'>الاتنين (مقسوم)</option><option value="-"'+(!x.sh?' selected':'')+'>مش محدد</option></select>';
+ if(x.type==='in')o+=lb('العجز المرحّل')+'<select id="ed_ndef"><option value=""'+(!x.noDef?' selected':'')+'>يتخصم من الدخل ده (زي العادة)</option><option value="1"'+(x.noDef?' selected':'')+'>من غير خصم العجز</option></select>';
  o+=(x.type==='out'?subSel('ed_sub',x.cat,x.sub):'')+lb('ملاحظة')+'<input id="ed_n" value="'+esc(x.note||'')+'">'+lb('التاريخ')+'<input id="ed_d" type="date" value="'+x.date+'">'+lb('تاريخ الاستحقاق (اختياري)')+'<input id="ed_du" type="date" value="'+(x.due||'')+'"><button class="save" onclick="edSave()">حفظ التعديل</button><button class="sm" onclick="edClose()">إلغاء</button></div></div>';return o}
 function edSaveOb(){var b=OB.filter(function(y){return y.id===ED.ob})[0];if(!b)return;var a=parseFloat(g('ed_a')),n=g('ed_n').trim(),d=g('ed_d');if(!(a>0)||!n||!d){alert('اكتب الاسم والمبلغ والتاريخ');return}var dm=parseInt(g('ed_dm'));if(dm&&(dm<1||dm>31)){alert('اليوم من 1 لـ 31');return}b.name=n;b.amount=a;b.date=dm?addM(d,0,dm):d;if(dm)b.dom=dm;else delete b.dom;saveOB();ED=null;msg='اتعدل';render()}
 function edSaveQs(){var q=QS.filter(function(y){return y.id===ED.qs})[0];if(!q)return;var a=parseFloat(g('ed_a')),m=parseInt(g('ed_m')),n=g('ed_n').trim();if(!n||!(a>0)||!(m>0)){alert('اكتب الاسم والمبلغ وعدد الشهور');return}if(a<qPaid(q)){alert('المبلغ أقل من اللي اتسدد ('+qPaid(q)+')');return}q.name=n;q.total=a;q.months=m;q.monthly=Math.round(a/m*100)/100;var du=g('ed_du'),dm=parseInt(g('ed_dm'));if(dm&&(dm<1||dm>31)){alert('اليوم من 1 لـ 31');return}if(dm&&!du)du=nextDom(dm);if(du&&dm)du=addM(du,0,dm);if(du){q.due=du;q.dk=qKn(q)}else{delete q.due;delete q.dk}if(dm)q.dom=dm;else delete q.dom;saveQ();ED=null;msg='اتعدل';render()}
@@ -687,6 +700,7 @@ function edSave(){var x=D.filter(function(y){return y.id===ED.id})[0];if(!x)retu
  if(document.getElementById('ed_c')){var cv=g('ed_c');if(cv==='__new'){cv=(g('ed_newc')||'').trim();if(!cv){alert('اكتب اسم البند الجديد');return}if(CATS[x.type].map(nk).indexOf(nk(cv))<0){CFG[x.type]=CFG[x.type]||[];CFG[x.type].push(cv);if(store)try{store.setItem(CFGKEY,JSON.stringify(CFG))}catch(e7){}if(Array.isArray(CATS[x.type]))CATS[x.type].push(cv)}}x.cat=cv}
  if(isDebt){var nn=g('ed_w').trim();if(nn){var ow=x.who||x.cat;if(nn!==ow){D.forEach(function(y){if(y.link===x.id){y.cat='سداد: '+nn;y.dwho=nn}});if(x.cat===ow)x.cat=nn;x.who=nn}}}
  var she=document.getElementById('ed_sh');if(she){var sv=she.value;if(!(x.amount>0)){x.shk=(sv==='n'?'n':'d');x.note=String(x.note||'مفيش دخل').replace(/ - وردية (النهار|الليل)( \([^)]*\))?$/,'')+' - '+(x.shk==='n'?shLabel():'وردية النهار')}if(sv==='-'){delete x.sh}else if(sv==='n'){x.sh={d:0,n:a}}else if(sv==='d'){x.sh={d:a,n:0}}else if(sv==='split'&&!x.sh){x.sh={d:Math.round(a/2*100)/100,n:Math.round((a-Math.round(a/2*100)/100)*100)/100}}}
+ var nde=document.getElementById('ed_ndef');if(nde){if(nde.value==='1')x.noDef=1;else delete x.noDef}
  var fe=document.getElementById('ed_fr');if(fe){var f=fe.value;if(f==='__keep'){if(x.froms&&a!==old){delete x.froms;x.from=inL(NOFROM,x.cat)?'':(DAILY.indexOf(x.cat)>=0||CAROUT.indexOf(x.cat)>=0?(CARIN[0]||''):persIn())}}else{delete x.froms;x.from=f==='-'?'':(f||(DAILY.indexOf(x.cat)>=0||CAROUT.indexOf(x.cat)>=0?(CARIN[0]||''):persIn()))}}
  if(x.link){var db=D.filter(function(y){return y.id===x.link})[0];if(db&&db.pays){db.pays.forEach(function(p){if(p.src===x.id){p.amount=a;p.wallet=x.wallet;p.date=d}});db.paid=db.pays.reduce(function(s,p){return s+p.amount},0)>=db.amount}}
  if(x.qid){var qp=QS.filter(function(y){return y.id===x.qid})[0];if(qp&&qp.pays){qp.pays.forEach(function(p){if(p.src===x.id){p.amount=a;p.wallet=x.wallet;p.date=d}});saveQ()}}
@@ -913,7 +927,7 @@ function render(){
    if(NEWC)h+='<input id="newc" placeholder="اسم البند الجديد (هيتحفظ ويبقى جاهز بعد كده)" style="border-color:#1b7f3b">'}
   if(canSplit&&SPLIT){h+='<div class="msg" style="color:#555">قسّم المبلغ على بنود ومحافظ:</div>'+SL.map(function(x,i){return '<div style="border:1px solid #eee;border-radius:10px;padding:6px;margin:4px 0"><div style="display:flex;gap:6px"><input type="number" inputmode="decimal" placeholder="مبلغ" value="'+esc(x.a)+'" oninput="slSet('+i+',\'a\',this.value)" style="flex:1"><select onchange="slSet('+i+',\'c\',this.value)" style="flex:2">'+CATS[type].map(function(c){return '<option'+(c===x.c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>'+(SL.length>2?'<button class="sm" onclick="slDel('+i+')">x</button>':'')+'</div><select onchange="slSet('+i+',\'w\',this.value)" style="margin-bottom:0">'+W.map(function(w){return '<option'+(w===(x.w||W[0])?' selected':'')+'>'+esc(w)+'</option>'}).join('')+'</select></div>'}).join('')+'<button class="sm" onclick="slAdd()">+ سطر</button><div id="rem" class="out" style="margin:6px 0"></div>'}
   if(type==='xfer'){var wo=function(id,sel){return '<select id="'+id+'">'+W.map(function(c,i2){return '<option'+(i2===sel?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>'};h+='<small style="display:block;text-align:right;color:#555">من محفظة</small>'+wo('wl',0)+'<small style="display:block;text-align:right;color:#555">إلى محفظة</small>'+wo('wt',W.length>1?1:0)+'<small style="display:block;color:#888">التحويل مش دخل ولا مصروف، بس بينقل الفلوس بين المحافظ.</small>'}
-  if(type==='in'&&!SPLIT)h+='<small style="display:block;text-align:right;color:#555">الوردية</small><select id="ish"><option>وردية النهار</option><option>وردية الليل</option></select>';
+  if(type==='in'&&!SPLIT)h+='<small style="display:block;text-align:right;color:#555">الوردية</small><select id="ish"><option>وردية النهار</option><option>وردية الليل</option></select><small style="display:block;text-align:right;color:#555">العجز المرحّل على الوردية</small><select id="idef"><option value="">اخصمه من الدخل ده (زي العادة)</option><option value="1">من غير خصم العجز - يفضل مرحّل زي ما هو</option></select>';
   if(!(canSplit&&SPLIT)&&(type==='in'||type==='out'))h+='<small style="display:block;text-align:right;color:var(--muted);margin-top:2px">طريقة الدفع</small><select id="wl">'+W.map(function(c){return '<option>'+c+'</option>'}).join('')+(type==='out'?credOpts():'')+'</select>';
   if(type==='out'&&!SPLIT)h+='<div style="display:flex;gap:6px;margin-top:8px;align-items:center"><input id="shwho" list="plist" placeholder="حد معاك في المصروف؟ (اختياري)" style="flex:1.4"><input id="shamt" type="number" inputmode="decimal" placeholder="نصيبه" style="flex:1"><button class="sm" onclick="shHalf()">نص</button></div>'+plistHtml()+'<input id="det" placeholder="تفاصيل (اختياري)" style="margin-top:6px">'+'<div style="display:flex;gap:6px;margin-top:8px;align-items:center"><select id="sh" style="flex:1.4;margin:0"><option>وردية النهار</option><option>وردية الليل</option><option>الاتنين (مقسوم)</option></select><input id="shd" type="number" inputmode="decimal" placeholder="نصيب النهار" style="flex:1"></div><small style="display:block;color:#5a6b7c;font-size:12px">نصيب اللي معاك بيتسجل دين ليّ عليه، والباقي عليك.</small>';
   if(type==='out'&&!SPLIT)h+='<small style="display:block;text-align:right;color:#555">يتخصم من (الافتراضي حسب البند)</small><select id="fr"><option value="">تلقائي حسب البند</option>'+CATS.in.map(function(c){return '<option>'+esc(c)+'</option>'}).join('')+'<option value="-">مش متخصم من إيراد معين</option></select>';
@@ -960,7 +974,7 @@ function render(){
   h+='<div class="card" style="padding:6px">'+(Lm.length?'':'مفيش حاجة هنا')+(Lm.length?'<div class="tw"><table class="grid"><tr><th '+thL+'>التاريخ</th><th '+thL+' style="width:100%">البند</th><th '+thL+'>المبلغ</th><th '+thL+'>الرصيد</th></tr>':'')+Lm.map(function(x){
    var c=x.type==='in'?'in':x.type==='out'?'out':'debt',isM=x.type==='in'||x.type==='out';
    var isD=x.type==='owe'||x.type==='lent',pdS=(x.pays||[]).reduce(function(a2,p){return a2+p.amount},0),rrem=Math.max(x.amount-pdS,0),isP=x.paid||rrem<=0;
-   var dt=''+(x.note?esc(x.note)+' - ':'')+(x.froms?' - يتخصم من '+x.froms.map(function(f){return esc(f.c)+' '+fmt(f.a)}).join('، '):(x.from?' - يتخصم من '+esc(x.from):''))+(x.paid?' - اتسدد':'')+(x.split?' - جزء من دفعة '+fmt(x.splitTotal):'')+(x.ajal?' - بالأجل':'')+(!(x.amount>0)&&x.shk?(' - يوم من غير دخل ('+(x.shk==='n'?shLabel():'وردية النهار')+')'):'')+(x.sh&&x.amount>0?(' - وردية '+(x.sh.n>0&&x.sh.d>0?('النهار '+fmtT(x.sh.d)+' / الليل '+fmtT(x.sh.n)):(x.sh.n>0?'الليل':'النهار'))):'')+(x.wparts&&x.wparts.length?' - محافظ: '+x.wparts.map(function(pp){return esc(pp.w)+' '+fmt(pp.a)}).join(' • '):'')+(isM&&!x.ajal&&!(x.type==='out'&&inL(NOFROM,x.cat))?' - الرصيد بعده '+fmt(BAL[x.id]):'')+(isD&&pdS>0?' - اتدفع '+fmt(pdS)+' من '+fmt(x.amount):'')+(x.dwho?(remWho(x)>0?' - الباقي ل'+esc(x.dwho)+': '+fmt(remWho(x)):' - دين '+esc(x.dwho)+' خلص'):'');
+   var dt=''+(x.note?esc(x.note)+' - ':'')+(x.froms?' - يتخصم من '+x.froms.map(function(f){return esc(f.c)+' '+fmt(f.a)}).join('، '):(x.from?' - يتخصم من '+esc(x.from):''))+(x.paid?' - اتسدد':'')+(x.split?' - جزء من دفعة '+fmt(x.splitTotal):'')+(x.ajal?' - بالأجل':'')+(!(x.amount>0)&&x.shk?(' - يوم من غير دخل ('+(x.shk==='n'?shLabel():'وردية النهار')+')'):'')+(x.noDef?' - من غير خصم العجز':'')+(x.sh&&x.amount>0?(' - وردية '+(x.sh.n>0&&x.sh.d>0?('النهار '+fmtT(x.sh.d)+' / الليل '+fmtT(x.sh.n)):(x.sh.n>0?'الليل':'النهار'))):'')+(x.wparts&&x.wparts.length?' - محافظ: '+x.wparts.map(function(pp){return esc(pp.w)+' '+fmt(pp.a)}).join(' • '):'')+(isM&&!x.ajal&&!(x.type==='out'&&inL(NOFROM,x.cat))?' - الرصيد بعده '+fmt(BAL[x.id]):'')+(isD&&pdS>0?' - اتدفع '+fmt(pdS)+' من '+fmt(x.amount):'')+(x.dwho?(remWho(x)>0?' - الباقي ل'+esc(x.dwho)+': '+fmt(remWho(x)):' - دين '+esc(x.dwho)+' خلص'):'');
    dt=dt.replace(/ - +- /g,' - ').replace(/ - <\/small>/,'</small>').replace('<small> - ','<small>');
    dt=dt.replace(/^ - /,'');
    var wl=x.type==='xfer'?esc(x.wallet||'')+' ← '+esc(x.wto||''):(x.wallet?esc(x.wallet):'-');
