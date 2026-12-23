@@ -99,7 +99,7 @@ tr.tot td{background:#F7F8F9;font-weight:700}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">التزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">دائنين</button><button id="t7" onclick="tab(10)">الخطة</button><button id="t6" onclick="tab(8)">جداول</button></nav>
 <script>
-var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v18',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v19',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -496,30 +496,28 @@ function shCard(){var m=today().slice(0,7),d=0,n=0,u=0;
  return '<div class="card"><h3>مصاريف الورديات (الشهر)</h3>'+kvT('الوردية','المبلغ',[['وردية النهار',fmt(d),'in'],[shLabel(),fmt(n),'debt'],['مش محدد',fmt(u),'']],true)+'<input id="shnm" placeholder="اسم وردية الليل (اختياري)" value="'+esc(CFG.shN||'')+'" style="margin-top:8px"><button class="sm" onclick="shSet()">حفظ الاسم</button><small>بيتحسب من مصاريف التاكسي اللي اتحددتلها وردية.</small></div>'}
 function shAcct(){var m=today().slice(0,7);
  var rows=D.filter(function(x){return (x.type==='in'||x.type==='out')&&!x.ajal&&!(x.type==='out'&&inL(NOFROM,x.cat))&&x.date}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id});
- var st={d:{def:0,i:0,o:0,abs:0,skip:0,defStart:0},n:{def:0,i:0,o:0,abs:0,skip:0,defStart:0}},u={i:0,o:0},started={d:0,n:0};
+ var st={d:{bal:0,i:0,o:0,abs:0,skip:0,defStart:0},n:{bal:0,i:0,o:0,abs:0,skip:0,defStart:0}},u={i:0,o:0},started={d:0,n:0};
  rows.forEach(function(x){var dd=x.sh?(x.sh.d||0):0,nn=x.sh?(x.sh.n||0):0;
   var inM=(x.date.slice(0,7)===m),past=(x.date.slice(0,7)<m);
   if(x.date.slice(0,7)>m)return;
   if(!x.sh||(!dd&&!nn)){if(inM)u[x.type==='in'?'i':'o']+=x.amount;return}
   ['d','n'].forEach(function(k){var sh=k==='d'?dd:nn;if(!sh)return;
    var S=st[k];
-   if(past){ if(x.type==='out')S.def+=sh; else if(!x.noDef)S.def=Math.max(0,S.def-x.amount); return}
+   if(past){ if(x.type==='out')S.bal-=sh; else if(!x.noDef)S.bal+=x.amount; return}
    if(!inM)return;
-   if(!started[k]){S.defStart=S.def;started[k]=1}
-   if(x.type==='out'){S.o+=sh;S.def+=sh}
-   else{S.i+=x.amount;if(x.noDef)S.skip+=x.amount;else{var ab=Math.min(S.def,x.amount);S.def=Math.round((S.def-ab)*100)/100;S.abs=Math.round((S.abs+ab)*100)/100}}});
+   if(!started[k]){S.defStart=Math.max(0,Math.round(-S.bal*100)/100);started[k]=1}
+   if(x.type==='out'){S.o+=sh;S.bal-=sh}
+   else{S.i+=x.amount;if(x.noDef)S.skip+=x.amount;else{if(S.bal<0){var s=Math.min(-S.bal,x.amount);S.abs=Math.round((S.abs+s)*100)/100}S.bal+=x.amount}}});
  });
- ['d','n'].forEach(function(k){if(!started[k])st[k].defStart=st[k].def});
- var mk=function(S){return {i:S.i,o:S.o,defStart:S.defStart,def:S.def,abs:S.abs,skip:S.skip,net:Math.round((S.i-S.o-S.abs)*100)/100}};
+ ['d','n'].forEach(function(k){if(!started[k])st[k].defStart=Math.max(0,Math.round(-st[k].bal*100)/100)});
+ var mk=function(S){var abs=Math.min(S.abs,S.defStart);return {i:S.i,o:S.o,defStart:S.defStart,abs:Math.round(abs*100)/100,skip:S.skip,def:Math.max(0,Math.round(-S.bal*100)/100),op:Math.round((S.i-S.o)*100)/100,net:Math.round((S.i-S.o-abs)*100)/100}};
  return {m:m,u:u,d:mk(st.d),n:mk(st.n)}}
 function shCard2(){var a=shAcct(),lab=shLabel();
- var row=function(name,o){var net=o.net;
-  var bits=['دخل '+fmt(o.i),'مصاريف '+fmt(o.o)];
-  if(o.abs>0)bits.push('عجز اتحصّل '+fmt(o.abs));
-  if(o.skip>0)bits.push('دخل من غير خصم '+fmt(o.skip));
-  if(o.def>0)bits.push('عجز لسه عليه '+fmt(o.def));
-  return '<div class="row" style="padding:6px 0"><span><b>'+name+'</b><small>'+bits.join(' - ')+'</small></span><span class="'+(net<0||o.def>0?'out':'in')+'" style="font-weight:700">'+(o.def>0?('عليه '+fmt(o.def)):('ليه '+fmt(net)))+'</span></div>'};
- return '<div class="card"><h3>حساب الورديات (الشهر)</h3>'+row('وردية النهار',a.d)+row(lab,a.n)+(a.u.i||a.u.o?'<div class="row" style="padding:4px 0"><span><small>من غير وردية: دخل '+fmt(a.u.i)+' - مصاريف '+fmt(a.u.o)+'</small></span><span></span></div>':'')+'<small>كل وردية ليها حسابها لوحدها: دخلها ناقص نصيبها من المصاريف. لو نصيبها أكتر من دخلها، العجز يفضل عليها ويتخصم من أول دخل جاي — إلا لو اخترت وقت التسجيل «من غير خصم العجز».</small><input id="shnm" placeholder="اسم وردية الليل (اختياري)" value="'+esc(CFG.shN||'')+'"><button class="sm" onclick="shSet()">حفظ الاسم</button></div>'}
+ var row=function(name,o){var bits=['دخل '+fmt(o.i),'مصاريف '+fmt(o.o),'الصافي التشغيلي '+(o.op<0?'-':'+')+fmt(Math.abs(o.op))];
+  if(o.abs>0)bits.push('عجز قديم اتحصّل '+fmt(o.abs));
+  if(o.def>0)bits.push('عجز متبقي '+fmt(o.def));
+  return '<div class="row" style="padding:6px 0"><span><b>'+name+'</b><small>'+bits.join(' - ')+'</small></span><span class="'+(o.def>0?'out':'in')+'" style="font-weight:700">'+(o.def>0?('عليه '+fmt(o.def)):('ليه '+fmt(o.net)))+'</span></div>'};
+ return '<div class="card"><h3>حساب الورديات (الشهر)</h3>'+row('وردية النهار',a.d)+row(lab,a.n)+(a.u.i||a.u.o?'<div class="row" style="padding:4px 0"><span><small>من غير وردية: دخل '+fmt(a.u.i)+' - مصاريف '+fmt(a.u.o)+'</small></span><span></span></div>':'')+'<small>الصافي التشغيلي = دخل الشهر ناقص مصاريف الشهر. العجز القديم بيتحسب مرة واحدة بس لما يتحصّل. لو اخترت «من غير خصم العجز» الدخل مابيسددش العجز القديم ويفضل زي ما هو.</small><input id="shnm" placeholder="اسم وردية الليل (اختياري)" value="'+esc(CFG.shN||'')+'"><button class="sm" onclick="shSet()">حفظ الاسم</button></div>'}
 function add(){var a=parseFloat(g('a'));
  if(!(a>0)){msg='اكتب المبلغ الأول';render();return}
  if(QCAT){if(!store){msg='المتصفح مش بيسمح بالحفظ';render();return}
