@@ -99,7 +99,7 @@ tr.tot td{background:#F7F8F9;font-weight:700}
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">التزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">دائنين</button><button id="t7" onclick="tab(10)">الخطة</button><button id="t6" onclick="tab(8)">جداول</button></nav>
 <script>
-var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v22',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v23',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -512,12 +512,21 @@ function shAcct(){var m=today().slice(0,7);
  ['d','n'].forEach(function(k){if(!started[k])st[k].defStart=Math.max(0,Math.round(-st[k].bal*100)/100)});
  var mk=function(S){var abs=Math.min(S.abs,S.defStart);return {i:S.i,o:S.o,defStart:S.defStart,abs:Math.round(abs*100)/100,skip:S.skip,def:Math.max(0,Math.round(-S.bal*100)/100),op:Math.round((S.i-S.o)*100)/100,net:Math.round((S.i-S.o-abs)*100)/100}};
  return {m:m,u:u,d:mk(st.d),n:mk(st.n)}}
+function shKey(s){return normS(String(s||'')).replace(/ال/g,'').replace(/\s+/g,'')}
+function shLabels(){var o=[];(CATS.in||[]).forEach(function(c){if(String(c).indexOf('وردية')>=0&&o.map(shKey).indexOf(shKey(c))<0)o.push(c)});return o}
+function shIsShift(n){return shLabels().some(function(l){return shKey(l)===shKey(n)})}
+function shDefFor(lbl){lbl=(shLabels().filter(function(l){return shKey(l)===shKey(lbl)})[0]||lbl);var inc=0,exp=0;
+ D.forEach(function(x){if(x.type==='in'&&normS(x.cat)===normS(lbl))inc+=x.amount;
+  else if(x.type==='out'&&!x.ajal&&!inL(NOFROM,x.cat)){var ps=x.froms?x.froms:[{c:effFrom(x),a:x.amount}];ps.forEach(function(p){if(p.c&&normS(p.c)===normS(lbl))exp+=p.a})}});
+ return {i:Math.round(inc*100)/100,o:Math.round(exp*100)/100,net:Math.round((inc-exp)*100)/100,def:Math.max(0,Math.round((exp-inc)*100)/100)}}
 function shCard2(){var a=shAcct(),lab=shLabel();
  var row=function(name,o){var bits=['دخل '+fmt(o.i),'مصاريف '+fmt(o.o),'الصافي التشغيلي '+(o.op<0?'-':'+')+fmt(Math.abs(o.op))];
   if(o.abs>0)bits.push('عجز قديم اتحصّل '+fmt(o.abs));
   if(o.def>0)bits.push('عجز متبقي '+fmt(o.def));
   return '<div class="row" style="padding:6px 0"><span><b>'+name+'</b><small>'+bits.join(' - ')+'</small></span><span class="'+(o.def>0?'out':'in')+'" style="font-weight:700">'+(o.def>0?('عليه '+fmt(o.def)):('ليه '+fmt(o.net)))+'</span></div>'};
- return '<div class="card"><h3>حساب الورديات (الشهر)</h3>'+row('وردية النهار',a.d)+row(lab,a.n)+(a.u.i||a.u.o?'<div class="row" style="padding:4px 0"><span><small>من غير وردية: دخل '+fmt(a.u.i)+' - مصاريف '+fmt(a.u.o)+'</small></span><span></span></div>':'')+'<small>الصافي التشغيلي = دخل الشهر ناقص مصاريف الشهر. العجز القديم بيتحسب مرة واحدة بس لما يتحصّل. لو اخترت «من غير خصم العجز» الدخل مابيسددش العجز القديم ويفضل زي ما هو.</small><input id="shnm" placeholder="اسم وردية الليل (اختياري)" value="'+esc(CFG.shN||'')+'"><button class="sm" onclick="shSet()">حفظ الاسم</button></div>'}
+ var lbs=shLabels();
+ var rowsHtml=lbs.length?lbs.map(function(l){var z=shDefFor(l);return row(l,{i:z.i,o:z.o,abs:0,skip:0,def:z.def,net:z.net,op:z.net})}).join(''):(row('وردية النهار',a.d)+row(lab,a.n));
+ return '<div class="card"><h3>حساب الورديات (الشهر)</h3>'+rowsHtml+(a.u.i||a.u.o?'<div class="row" style="padding:4px 0"><span><small>من غير وردية: دخل '+fmt(a.u.i)+' - مصاريف '+fmt(a.u.o)+'</small></span><span></span></div>':'')+'<small>الصافي التشغيلي = دخل الشهر ناقص مصاريف الشهر. العجز القديم بيتحسب مرة واحدة بس لما يتحصّل. لو اخترت «من غير خصم العجز» الدخل مابيسددش العجز القديم ويفضل زي ما هو.</small><input id="shnm" placeholder="اسم وردية الليل (اختياري)" value="'+esc(CFG.shN||'')+'"><button class="sm" onclick="shSet()">حفظ الاسم</button></div>'}
 function add(){var a=parseFloat(g('a'));
  if(!(a>0)){msg='اكتب المبلغ الأول';render();return}
  if(QCAT){if(!store){msg='المتصفح مش بيسمح بالحفظ';render();return}
@@ -578,7 +587,7 @@ function add(){var a=parseFloat(g('a'));
  save();msg=lk||(('اتسجل: '+T[type]+' '+fmt(a))+(type==='in'&&normS(e.cat)===normS(NBQC)?(' — دخل في مستحق '+NBQC):'')+shm);render()}
 function rpNames(){var r=[],seen=[];D.filter(function(x){return x.type==='lent'}).forEach(function(x){var w=normS(x.who||x.cat);if(w&&seen.indexOf(nk(w))<0){seen.push(nk(w));r.push(w)}});return r}
 function rpRem(n){return openDebts('lent').filter(function(x){return nk(x.who||x.cat)===nk(n)}).reduce(function(s,x){return s+debtRem(x)},0)}
-function rpCard(){var ns=rpNames();var h=ns.some(function(n){return rpRem(n)>0})?'<div class="card" style="padding:8px"><div style="display:flex;gap:6px;flex-wrap:wrap">'+ns.map(function(n,i){if(!(rpRem(n)>0))return '';return '<button class="sm" style="font-size:18px;padding:12px 16px;background:#fff3d6;border-color:#c98a00;font-weight:bold" onclick="rpOpen('+i+')">\u0633\u062f\u0627\u062f '+esc(n)+' <small>(\u0628\u0627\u0642\u064a '+fmt(rpRem(n))+')</small></button>'}).join('')+'</div></div>':'';
+function rpCard(){var ns=rpNames();var h=ns.some(function(n){return rpRem(n)>0})?'<div class="card" style="padding:8px"><div style="display:flex;gap:6px;flex-wrap:wrap">'+ns.map(function(n,i){if(!(rpRem(n)>0))return '';var rmv=shIsShift(n)?shDefFor(n).def:rpRem(n);if(!(rmv>0))return '';return '<button class="sm" style="font-size:18px;padding:12px 16px;background:#fff3d6;border-color:#c98a00;font-weight:bold" onclick="rpOpen('+i+')">\u0633\u062f\u0627\u062f '+esc(n)+' <small>(\u0628\u0627\u0642\u064a '+fmt(rmv)+')</small></button>'}).join('')+'</div></div>':'';
  if(RP){var dw='';h+='<div class="card" style="border-color:#c98a00"><h3>\u0633\u062f\u0627\u062f '+esc(RP)+'</h3><small>\u0628\u064a\u0646\u0642\u0635 \u062f\u064a\u0646\u0647 \u0648\u0628\u064a\u0632\u064a\u062f \u0627\u0644\u0645\u062d\u0641\u0638\u0629 \u0648\u0645\u0634 \u0628\u064a\u062a\u062d\u0633\u0628 \u062f\u062e\u0644</small><input id="rpa" type="number" inputmode="decimal" placeholder="\u0627\u0644\u0645\u0628\u0644\u063a \u0628\u0627\u0644\u062c\u0646\u064a\u0647" autofocus><small>\u0627\u0644\u0645\u062d\u0641\u0638\u0629</small><select id="rpw"><option value="">\u0645\u0646 \u063a\u064a\u0631 \u0645\u062d\u0641\u0638\u0629</option>'+W.map(function(w){return '<option'+(w===dw?' selected':'')+'>'+esc(w)+'</option>'}).join('')+'</select><small>\u0627\u0644\u062a\u0627\u0631\u064a\u062e</small><input id="rpd" type="date" value="'+today()+'"><button class="save" onclick="rpSave()">\u062d\u0641\u0638 \u0627\u0644\u0633\u062f\u0627\u062f</button><button class="sm" onclick="RP=null;render()">\u0625\u0644\u063a\u0627\u0621</button></div>'}
  if(LP){var dw2=(CFG.rpw&&W.indexOf(CFG.rpw)>=0)?CFG.rpw:W[0];h+='<div class="card" style="border-color:#2a5bd7"><h3>\u0633\u0644\u0641\u0629 \u062c\u062f\u064a\u062f\u0629 \u0644'+esc(LP)+'</h3><small>\u0628\u062a\u0632\u0648\u062f \u062f\u064a\u0646\u0647 \u0648\u0628\u062a\u0646\u0642\u0635 \u0627\u0644\u0645\u062d\u0641\u0638\u0629 \u0648\u0645\u0634 \u0645\u0635\u0631\u0648\u0641</small><input id="lpa" type="number" inputmode="decimal" placeholder="\u0627\u0644\u0645\u0628\u0644\u063a \u0628\u0627\u0644\u062c\u0646\u064a\u0647" autofocus><small>\u0645\u0646 \u0645\u062d\u0641\u0638\u0629</small><select id="lpw">'+W.map(function(w){return '<option'+(w===dw2?' selected':'')+'>'+esc(w)+'</option>'}).join('')+'</select><small>\u0627\u0644\u062a\u0627\u0631\u064a\u062e</small><input id="lpd" type="date" value="'+today()+'"><button class="save" onclick="lpSave()">\u062d\u0641\u0638 \u0627\u0644\u0633\u0644\u0641\u0629</button><button class="sm" onclick="LP=null;render()">\u0625\u0644\u063a\u0627\u0621</button></div>'}
  return h}
@@ -590,6 +599,11 @@ function lpSave(){var a=parseFloat(g('lpa'));if(!(a>0)){msg='\u0627\u0643\u062a\
 function rpOpen(i){var ns=rpNames();RP=ns[i]||null;LP=null;QCAT=null;SPLIT=false;msg='';render()}
 function rpSave(){var a=parseFloat(g('rpa'));if(!(a>0)){msg='\u0627\u0643\u062a\u0628 \u0627\u0644\u0645\u0628\u0644\u063a \u0627\u0644\u0623\u0648\u0644';render();return}
  if(!store){msg='\u0627\u0644\u0645\u062a\u0635\u0641\u062d \u0645\u0634 \u0628\u064a\u0633\u0645\u062d \u0628\u0627\u0644\u062d\u0641\u0638';render();return}
+ if(shIsShift(RP)){var sd=shDefFor(RP).def;if(!(sd>0)){msg='مفيش عجز على '+RP;RP=null;render();return}
+  var ra=Math.min(a,sd),rw=g('rpw'),rd=g('rpd')||today();
+  var slbl=(shLabels().filter(function(l){return shKey(l)===shKey(RP)})[0]||RP);
+  D.push({id:Date.now(),type:'in',cat:slbl,amount:ra,wallet:rw||W[0],who:'',note:'سداد عجز وردية',date:rd,paid:false,noDef:1,shset:1});
+  save();msg='اتحصّل '+fmt(ra)+' من عجز '+RP+(sd-ra>0?(' - الباقي '+fmt(sd-ra)):' - خلص');RP=null;render();return}
  if(!(rpRem(RP)>0)){msg='\u0645\u0641\u064a\u0634 \u062f\u064a\u0646 \u0645\u0641\u062a\u0648\u062d \u0639\u0644\u064a\u0647';RP=null;render();return}
  var nm0=RP,wl=g('rpw'),dt=g('rpd')||today(),left=a,kk=0,id0=Date.now();
  openDebts('lent').filter(function(x){return nk(x.who||x.cat)===nk(nm0)}).forEach(function(x){if(left<=0)return;var p=Math.min(left,debtRem(x)),de={id:id0+(kk++),type:'in',cat:'\u0633\u062f\u0627\u062f: '+nm0,amount:p,wallet:wl,date:dt,note:'\u0633\u062f\u0627\u062f \u062f\u064a\u0646',dwho:nm0,from:'',paid:false,link:x.id};(x.pays=x.pays||[]).push({amount:p,wallet:wl,date:dt,src:de.id});if(debtRem(x)<=0)x.paid=true;D.push(de);left=Math.round((left-p)*100)/100});
