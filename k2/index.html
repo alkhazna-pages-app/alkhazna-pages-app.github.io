@@ -160,7 +160,7 @@ input,select,textarea{border-color:#46505E;border-radius:10px;background:#171B21
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">التزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">دائنين</button><button id="t7" onclick="tab(10)">الخطة</button><button id="t6" onclick="tab(8)">جداول</button></nav>
 <script>
-var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v39',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v40',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -601,6 +601,12 @@ function migr182(){if(CFG.seed182)return;CFG.seed182=1;
  var bad=D.filter(function(x){return (x.type==='lent'||x.type==='owe')&&shIsShift(x.who||x.cat)});
  if(bad.length){var snap=JSON.stringify(D);D=D.filter(function(x){return !((x.type==='lent'||x.type==='owe')&&shIsShift(x.who||x.cat))});LAST={D:snap,at:Date.now()};save()}
  try{if(store)store.setItem(CFGKEY,JSON.stringify(CFG))}catch(e){}}
+function scrollSec(nm){var t=String(nm||''),cards=document.querySelectorAll('#m .card');
+ for(var i=0;i<cards.length;i++){var h=cards[i].querySelector('h3');
+  if(h&&String(h.textContent).indexOf(t)>=0){var d=cards[i].querySelector('details');if(d)d.open=true;cards[i].scrollIntoView({block:'start'});return true}}
+ if(t.indexOf('محفظ')>=0){tab(1);return true}
+ if(t.indexOf('دائن')>=0||t.indexOf('مدين')>=0){tab(5);return true}
+ return false}
 var OLDD=[];
 function delOldDebt(ix){var o=OLDD[ix];if(!o)return;
  var rows=D.filter(function(x){return x.type===o.dir&&normS(x.who||x.cat)===normS(o.name)});
