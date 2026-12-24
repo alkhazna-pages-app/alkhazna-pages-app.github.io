@@ -160,7 +160,7 @@ input,select,textarea{border-color:#46505E;border-radius:10px;background:#171B21
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">التزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">دائنين</button><button id="t7" onclick="tab(10)">الخطة</button><button id="t6" onclick="tab(8)">جداول</button></nav>
 <script>
-var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v44',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v45',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -674,7 +674,7 @@ function shDefFor(lbl){lbl=(shLabels().filter(function(l){return shKey(l)===shKe
    var ps=x.froms?x.froms:[{c:effFrom(x),a:x.amount}],byName=0;
    ps.forEach(function(p){if(p.c&&normS(p.c)===normS(lbl))byName+=p.a});
    if(byName>0){rows.push({d:x.date||'',id:x.id||0,out:byName});return}
-   if(x.sh&&side){var sh=side==='n'?(x.sh.n||0):(x.sh.d||0);if(sh>0)rows.push({d:x.date||'',id:x.id||0,out:sh})}
+   if(x.sh&&side&&shCanExp(x.cat)){var sh=side==='n'?(x.sh.n||0):(x.sh.d||0);if(sh>0)rows.push({d:x.date||'',id:x.id||0,out:sh})}
    return}
   if(x.type==='in'&&x.sh&&side&&shIncOk(x.cat)&&!shIsShift(x.cat)){var sh2=side==='n'?(x.sh.n||0):(x.sh.d||0);if(sh2>0)rows.push({d:x.date||'',id:x.id||0,inc:sh2,noDef:!!x.noDef})}
  });
@@ -1139,7 +1139,7 @@ function zDef(DATA,lbl){var L=normS(lbl),side=shSide(lbl),bal=0;
   if(x.type==='out'&&!x.ajal&&!inL(NOFROM,x.cat)){
    var ps=x.froms?x.froms:[{c:effFrom(x),a:x.amount}],hit=0;
    ps.forEach(function(p){if(p.c&&normS(p.c)===L)hit+=p.a});
-   if(!hit&&x.sh&&side){hit=side==='n'?(x.sh.n||0):(x.sh.d||0)}
+   if(!hit&&x.sh&&side&&shCanExp(x.cat)){hit=side==='n'?(x.sh.n||0):(x.sh.d||0)}
    bal-=hit;return}
   if(x.type==='in'){
    var amt=0;
@@ -1257,6 +1257,8 @@ function auditRun(){var res=[],bad=0;
   res.push({ok:_okNb&&_okCard,t:'نبق تورز مش داخل في أي إيراد ('+(_nbqIn?fmtT(_nbqIn)+' بره الإيراد':'مفيش حركة')+')'});
   if(!(_okNb&&_okCard))bad++;
  }catch(e){res.push({ok:false,t:'فحص نبق: '+e.message});bad++}
+ var _shMis=D.filter(function(x){return x.type==='out'&&x.sh&&((x.sh.d||0)>0||(x.sh.n||0)>0)&&!shCanExp(x.cat)});
+ res.push({ok:true,t:_shMis.length?('سطور عليها نصيب وردية وهي مش من بنود التاكسي: '+_shMis.length+' - اتشالت من حساب الوردية ومحسوبة على البند بس'):'مفيش سطور عليها نصيب وردية على بنود مش تاكسي'});
  var _kom=Object.keys(srcDef()).filter(function(c){return isKomCat(c)});
  res.push({ok:!_kom.length,t:'الكمسيون مش داخل في أي عجز'+( _kom.length?(' ('+_kom.join('، ')+')'):'')});
  if(_kom.length)bad++;
@@ -1300,7 +1302,7 @@ function zShiftRows(lbl){var L=normS(lbl),side=shSide(lbl),rows=[];
   if(x.type==='out'&&!x.ajal&&!inL(NOFROM,x.cat)){
    var ps=x.froms?x.froms:[{c:effFrom(x),a:x.amount}],hit=0;
    ps.forEach(function(p){if(p.c&&normS(p.c)===L)hit+=p.a});
-   if(!hit&&x.sh&&side)hit=side==='n'?(x.sh.n||0):(x.sh.d||0);
+   if(!hit&&x.sh&&side&&shCanExp(x.cat))hit=side==='n'?(x.sh.n||0):(x.sh.d||0);
    if(hit>0)rows.push({d:x.date||'',id:x.id||0,out:hit,detail:(x.cat||'')+(x.note?(' - '+x.note):'')});
    return}
   if(x.type==='in'){
