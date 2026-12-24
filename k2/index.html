@@ -99,12 +99,34 @@ tr.tot td{background:#F7F8F9;font-weight:700}
  body.printing #prn table{width:100%;border-collapse:collapse}
  body.printing #prn th,body.printing #prn td{border-bottom:1px solid #ccc;padding:6px 4px;text-align:right;font-size:12px}
  body.printing #prn th{background:#f0ede6}}
-</style></head><body>
+</style><style>
+/* الشكل الجديد: امسح البلوك ده للرجوع للقديم */
+:root{--bg:#F2F5F3;--ink:#13291F;--muted:#5F6F66;--line:#DFE6E2;--tint:#F5F8F6;--blue:#1F6F4A;--blueink:#175A3B;--soft:#E4F1EA}
+header{background:#175A3B;color:#fff;border-bottom:0}
+header small,header #eye{color:#CFE5D9}
+.card{border:1px solid var(--line);border-radius:14px;box-shadow:none}
+.card h3{margin-bottom:8px;font-weight:700}
+.big,.kpi .val{font-weight:700;font-variant-numeric:tabular-nums}
+input,select,textarea{border-color:#C9D5CE;border-radius:10px;min-height:46px}
+.save{background:#1F6F4A;box-shadow:none;border-radius:12px;min-height:50px}
+.sm{border-color:var(--line);border-radius:9px;min-height:36px}
+.types button{border-radius:12px;font-weight:600}
+.types button.on{box-shadow:inset 0 0 0 1px var(--blue)}
+#m .tw{border-color:var(--line);border-radius:12px}
+#m .tw thead th{background:#E9F1ED!important;color:#175A3B!important}
+button:focus-visible{outline:2px solid #C28B1E;outline-offset:2px}
+@media(max-width:820px){
+ .card{border-radius:14px}
+ nav button{min-height:44px;border-radius:10px}
+ nav button.on{background:#1F6F4A;color:#fff}
+}
+</style>
+</head><body>
 <header><span>الخزنة ٢ <small id="vl" style="display:inline;margin-inline-start:6px"></small></span><button id="eye" onclick="toggleHide()"></button></header>
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">التزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">دائنين</button><button id="t7" onclick="tab(10)">الخطة</button><button id="t6" onclick="tab(8)">جداول</button></nav>
 <script>
-var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v31',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v32',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
