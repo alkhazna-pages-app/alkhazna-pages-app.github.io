@@ -160,7 +160,7 @@ input,select,textarea{border-color:#46505E;border-radius:10px;background:#171B21
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">التزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">دائنين</button><button id="t7" onclick="tab(10)">الخطة</button><button id="t6" onclick="tab(8)">جداول</button></nav>
 <script>
-var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v36',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v37',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -915,7 +915,7 @@ function ensureWeekly(){var td=today(),ch=0,groups={};
  if(ch)saveOB();
  return ch}
 function applyOBs(){if(!pendOB)return;var added=0;
- pendOB.forEach(function(p){var dup=OB.some(function(y){return y.name===p.name&&y.date===p.date});
+ pendOB.forEach(function(p){var dup=OB.some(function(y){return y.name===p.name&&y.date===p.date&&((y.wk===undefined||y.wk===null)?0:1)===((p.wk===undefined||p.wk===null)?0:1)});
   if(dup)return;var o={id:Date.now()+added,name:p.name,amount:p.amount,date:p.date,paid:false};if(p.wk!==undefined&&p.wk!==null)o.wk=p.wk;OB.push(o);added++});
  saveOB();ensureWeekly();saveOB();pendOB=null;try{history.replaceState(null,'',location.pathname)}catch(e){}
  msg=(added?('اتضاف '+added+' التزام'):'الالتزامات دي موجودة خلاص');cur=3;render()}
