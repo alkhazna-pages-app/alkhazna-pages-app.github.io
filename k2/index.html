@@ -160,7 +160,7 @@ input,select,textarea{border-color:#46505E;border-radius:10px;background:#171B21
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">التزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">دائنين</button><button id="t7" onclick="tab(10)">الخطة</button><button id="t6" onclick="tab(8)">جداول</button></nav>
 <script>
-var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v41',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v42',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -608,6 +608,13 @@ function scrollSec(nm){var t=String(nm||''),cards=document.querySelectorAll('#m 
  if(t.indexOf('دائن')>=0||t.indexOf('مدين')>=0){tab(5);return true}
  return false}
 var WADD=false;
+function zWalTable(){var tb='<div class="card" style="padding:8px"><h3>المحافظ</h3><div class="tw"><table class="grid"><thead><tr><th>المحفظة</th><th>الرصيد الحالي</th></tr></thead><tbody>'+
+ W.map(function(w){var b=walBal(w);return '<tr class="rw" onclick="walOpen(\''+String(w).replace(/'/g,'')+'\')"><td class="nm"><b>'+esc(w)+'</b>'+(b<0?'<small>مصاريف أكتر من الدخل بـ '+fmtT(-b)+'</small>':'')+'</td><td class="n '+(b<0?'out':'in')+'">'+fmtT(b)+'</td></tr>'}).join('')+
+ '<tr class="tot"><td>الإجمالي</td><td>'+fmtT(zWalT())+'</td></tr></tbody></table></div>'+
+ '<small>دوس على أي محفظة تشوف حركاتها في السجل.</small>'+
+ '<button class="sm" style="margin-top:6px" onclick="wAddOpen()">+ إضافة محفظة</button>'+
+ (WADD?'<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px"><input id="wnm" placeholder="اسم المحفظة الجديدة"><input id="wop" type="number" inputmode="decimal" placeholder="الرصيد الافتتاحي (اختياري)"><button class="save" onclick="wAddSave()">أضف المحفظة</button><button class="sm" onclick="wAddOpen()">إلغاء</button></div>':'')+'</div>';return tb}
+function walOpen(w){LQ=String(w);LPER='all';tab(1)}
 function wAddOpen(){WADD=!WADD;render()}
 function wAddSave(){var n=(g('wnm')||'').trim(),o=parseFloat(g('wop'));
  if(!n){msg='اكتب اسم المحفظة';render();return}
@@ -1064,7 +1071,7 @@ function tablesHtml(){var h='',ln=debtRows('lent'),ow=debtRows('owe'),qs=qsRows(
    if(x.type==='in')_in+=x.amount;else if(x.type==='out')_out+=x.amount;
    else if(x.type==='lent')_lent+=x.amount;else if(x.type==='owe')_owe+=x.amount});
   _wb='الرصيد بالسالب لأن المصروف أكتر من الإيراد في المحافظ: افتتاحي '+fmtT(_op)+' + إيراد '+fmtT(_in)+' − مصروف '+fmtT(_out)+(_lent>0?' − سلف خارجة '+fmtT(_lent):'')+(_owe>0?' + ديون داخلة '+fmtT(_owe):'')+' = '+fmtT(cashT)+'. لو فيه سلفة مسجلة على وردية والفلوس خرجت أصلاً كمصروف، دي بتتحسب مرتين.'}
- h+='<div class="card" style="padding:8px"><h3>المحافظ</h3><div class="tw"><table class="grid"><thead><tr><th>المحفظة</th><th>الرصيد الحالي</th></tr></thead><tbody>'+W.map(function(w){var b=walBal(w);return '<tr class="rw"><td class="nm"><b>'+esc(w)+'</b></td><td class="n '+(b<0?'out':'in')+'">'+fmtT(b)+'</td></tr>'}).join('')+'<tr class="tot"><td>الإجمالي</td><td>'+fmtT(zWalT())+'</td></tr></tbody></table></div><small>'+esc(_wb)+'</small><button class="sm" style="margin-top:6px" onclick="tab(1);wAddOpen()">+ إضافة محفظة</button></div>';
+ h+=zWalTable();
  return h}
 function qIcon(c){var k=normS(c);var M={'بنزين':'⛽','غاز':'⛽','زيت':'🛢️','غسيل':'🚿','إطار':'🛞','اطار':'🛞','ميكانيك':'🔧','كهرب':'⚡','قطع':'⚙️','مخالف':'🚨','أكل':'🍽️','اكل':'🍽️','فطار':'🥐','غدا':'🍲','عشا':'🍛','مياه':'💧','شاي':'🍵','قهوة':'☕','سجاير':'🚬','بيرة':'🍺','مغسل':'🧺','علاج':'💊','لب':'👕','صيانة':'🛠️','تاكسي':'🚕','جمعية':'🤝','قسط':'📆','فاتورة':'🧾'};var ks=Object.keys(M);for(var i=0;i<ks.length;i++){if(k.indexOf(ks[i])>=0)return M[ks[i]]}return '💸'} var PLAN=null,PLANK='kh2.plan.v1';
 function planLoad(){try{PLAN=JSON.parse((store?store.getItem(PLANK):'')||'{}')||{}}catch(e){PLAN={}}
@@ -1366,6 +1373,7 @@ function render(){
  if(cur===0){
   var QL=[];QFIX.concat(DAILY,NOFROM).forEach(function(c){if(CATS.out.indexOf(c)>=0&&QL.map(nk).indexOf(nk(c))<0)QL.push(c)});
   h+=zeroCard()+rpCard()+nbqCard();
+  h+=zWalTable();
   if(QL.length)h+='<div class="card" style="padding:8px"><div style="display:flex;gap:6px;flex-wrap:wrap">'+QL.map(function(c){return '<button class="sm" style="font-size:18px;padding:12px 16px;'+(c===QCAT?'background:#e3f2e8;border-color:#1f6f4a;font-weight:bold':'')+'" onclick="QCAT=\''+c.replace(/'/g,'')+'\';type=\'out\';SPLIT=false;render()">'+qIcon(c)+' '+esc(c)+'</button>'}).join('')+'</div></div>';
   if(QCAT){h+='<div class="card"><h3>'+esc(QCAT)+'</h3><small>'+(inL(NOFROM,QCAT)?'بيتسجل لوحده، مش بيتخصم من أي محفظة ولا إيراد':'هيتخصم من '+esc(qwal())+' ويتحسب من شغل اليوم')+'</small>'+(inL(NOFROM,QCAT)?subSel('qsub',QCAT,''):'')+'<input id="a" type="number" inputmode="decimal" placeholder="المبلغ بالجنيه" autofocus><small>التاريخ</small><input id="qd" type="date" value="'+today()+'"><button class="save" onclick="add()">حفظ</button><button class="sm" onclick="QCAT=null;render()">إلغاء</button><div class="msg">'+esc(msg)+'</div></div>'}
   else{
@@ -1400,7 +1408,7 @@ function render(){
  }else if(cur===1){
   var tb=totalBal(),allSet=W.every(function(w){return OPEN[w]!==null&&OPEN[w]!==undefined});
   h+='<div class="card" style="text-align:center"><small>'+(allSet?'رصيد الخزنة':'حركة الخزنة')+'</small><div class="'+(tb<0?'out':'in')+'" style="font-size:22px;font-weight:bold">'+fmt(tb)+'</div>'+(allSet?'':'<small style="display:block;color:#888">في محفظة لسه معندهاش رصيد افتتاحي، الرقم ده حركة بس مش رصيد حقيقي</small>')+'</div>';
-  h+='<div class="card" style="padding:6px 12px">'+W.map(function(w){var set=OPEN[w]!==null&&OPEN[w]!==undefined;var b=walBal(w);return '<div class="row" style="padding:5px 0;font-size:14px"><span>'+(set?'رصيد ':'حركة ')+esc(w)+'</span><span class="'+(b<0?'out':'in')+'">'+fmt(b)+'</span></div>'}).join('')+'<button class="sm" style="margin-top:6px" onclick="wAddOpen()">+ إضافة محفظة</button>'+(WADD?'<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px"><input id="wnm" placeholder="اسم المحفظة الجديدة"><input id="wop" type="number" inputmode="decimal" placeholder="الرصيد الافتتاحي (اختياري)"><button class="save" onclick="wAddSave()">أضف المحفظة</button><button class="sm" onclick="wAddOpen()">إلغاء</button></div>':'')+'</div>';
+  h+=zWalTable();
   var asc=D.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id}),run=0,BAL={};
   run=W.reduce(function(a,w){return a+(OPEN[w]!==null&&OPEN[w]!==undefined?OPEN[w]:0)},0);(function(){var all=D;try{asc.forEach(function(x){D=[x];W.forEach(function(w){run+=walBal(w)-(OPEN[w]!==null&&OPEN[w]!==undefined?OPEN[w]:0)});BAL[x.id]=Math.round(run*100)/100})}finally{D=all}})();try{BALG=BAL}catch(e){}
   var td1=today(),yr=td1.slice(0,4);
