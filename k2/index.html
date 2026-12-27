@@ -163,9 +163,9 @@ input,select,textarea{border-color:#46505E;border-radius:10px;background:#171B21
 </head><body>
 <header><span>الخزنة ٢ <small id="vl" style="display:inline;margin-inline-start:6px"></small></span><button id="eye" onclick="toggleHide()"></button></header>
 <main id="m"></main>
-<nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">التزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">دائنين</button><button id="t7" onclick="tab(10)">الخطة</button><button id="t6" onclick="tab(8)">جداول</button></nav>
+<nav><button id="t0" onclick="tab(0)">تسجيل</button><button id="t8" onclick="tab(11)">إقفال</button><button id="t1" onclick="tab(1)">السجل</button><button id="t2" onclick="tab(2)">الملخص</button><button id="t3" onclick="tab(3)">التزامات</button><button id="t4" onclick="tab(4)">إعدادات</button><button id="t5" onclick="tab(5)">دائنين</button><button id="t7" onclick="tab(10)">الخطة</button><button id="t6" onclick="tab(8)">جداول</button></nav>
 <script>
-var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,NEWK=false,SHST=null,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v51',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],KOMOUT=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,pendDel=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,NEWK=false,SHST=null,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v52',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],KOMOUT=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,pendDel=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB))}
@@ -275,6 +275,11 @@ function keepCatAlways(c){return shIsShift(c)||CARIN.indexOf(c)>=0||CAROUT.index
 function shortCats(list,cur){var m=catUseMap(),seen={},out=[];list.forEach(function(c){var k=nk(c);if(seen[k])return;
   if(m[k]||keepCatAlways(c)||(cur&&normS(c)===normS(cur))){seen[k]=1;out.push(c)}});return out}
 function komLabel(){var a=(typeof CATS!=='undefined'&&CATS&&Array.isArray(CATS.in))?CATS.in:(CFG.in||[]);for(var i=0;i<a.length;i++){if(isKomCat(a[i]))return a[i]}return ''}
+function seedShExp(){if(CFG.seed191)return;CFG.seed191=1;
+ if(!Array.isArray(CFG.out))CFG.out=[];if(!Array.isArray(CFG.carOut))CFG.carOut=[];
+ if(!CFG.out.some(function(c){return nk(c)===nk('مصروف الوردية')}))CFG.out.push('مصروف الوردية');
+ if(!CFG.carOut.some(function(c){return nk(c)===nk('مصروف الوردية')}))CFG.carOut.push('مصروف الوردية');
+ if(store)try{store.setItem(CFGKEY,JSON.stringify(CFG))}catch(e){}applyCfg()}
 function seedKomOut(){if(CFG.seed190)return;CFG.seed190=1;var add=['كروت شحن','شحن باقة'];
  if(!Array.isArray(CFG.out))CFG.out=[];if(!Array.isArray(CFG.komOut))CFG.komOut=[];
  add.forEach(function(v){if(!CFG.out.some(function(c){return nk(c)===nk(v)}))CFG.out.push(v);
@@ -696,6 +701,38 @@ function shDefForMonth(x,l){if(!x||x.type!=='out'||x.ajal||inL(NOFROM,x.cat))ret
  if(v>0)return v;
  if(x.sh&&shCanExp(x.cat)){var side=shSide(l);v=side==='n'?(x.sh.n||0):(x.sh.d||0)}
  return v>0?v:0}
+var CL={};
+function clUpd(){var a=parseFloat((document.getElementById('clin')||{}).value)||0,b=parseFloat((document.getElementById('clout')||{}).value)||0;
+ var sh=(document.getElementById('clsh')||{}).value||'';var z=shDefFor(sh||shLabels()[0]||'');
+ var net=Math.round((a-b)*100)/100,aft=Math.max(0,Math.round((Math.max(0,z.def-a)+b)*100)/100);
+ var e1=document.getElementById('clnet'),e2=document.getElementById('claft');
+ if(e1)e1.textContent=fmt(net);if(e2)e2.textContent=fmt(aft)}
+function closeScreen(){
+ var labs=shLabels();if(!labs.length)return '<div class="card"><h3>إقفال وردية</h3><small>مفيش ورديات متظبطة في الإعدادات.</small></div>';
+ var sh=CL.sh&&labs.some(function(l){return shKey(l)===shKey(CL.sh)})?CL.sh:labs[0];
+ var dt=today(),z=shDefFor(sh);
+ var h='<div class="card"><h3>إقفال وردية</h3><small>رقمين بس: إيراد الوردية ومصروفها. الباقي كله بيتحسب من الدفتر لوحده.</small>';
+ h+='<select id="clsh" onchange="CL.sh=this.value;render()">'+labs.map(function(l){return '<option'+(shKey(l)===shKey(sh)?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select>';
+ h+='<small>التاريخ</small><input id="cldt" type="date" value="'+dt+'">';
+ h+='<small>إيراد الوردية</small><input id="clin" type="number" inputmode="decimal" placeholder="إيراد الوردية" value="'+(CL.a||'')+'" oninput="CL.a=this.value;clUpd()">';
+ h+='<small>مصروف الوردية</small><input id="clout" type="number" inputmode="decimal" placeholder="مصروف الوردية" value="'+(CL.b||'')+'" oninput="CL.b=this.value;clUpd()">';
+ h+='<div class="card" style="padding:8px;margin-top:8px;background:var(--tint)"><div class="row"><span>الصافي</span><b id="clnet" class="in">0</b></div><div class="row"><span>العجز المتبقي بعد الإقفال</span><b id="claft" class="debt">'+fmt(z.def)+'</b></div></div>';
+ h+='<button class="save" onclick="saveClose()">حفظ الإقفال</button>';
+ h+='<small style="margin-top:8px">العجز الحالي على الوردية: '+fmtT(z.def)+'</small></div>';
+ var cls=D.filter(function(x){return x.close&&x.close.indexOf('cl|'+shKey(sh)+'|')===0}).sort(function(a,b){return a.date<b.date?1:-1}).slice(0,8);
+ if(cls.length){h+='<div class="card" style="padding:8px"><h3>آخر إقفالات '+esc(sh)+'</h3><div class="tw"><table class="grid"><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th></tr></thead><tbody>'+cls.map(function(x){return '<tr><td class="dt">'+esc(x.date)+'</td><td class="nm">'+(x.type==='in'?'إيراد':'مصروف')+'</td><td class="n '+(x.type==='in'?'in':'out')+'">'+fmtT(x.amount)+'</td></tr>'}).join('')+'</tbody></table></div></div>'}
+ return h}
+function saveClose(){
+ var labs=shLabels();if(!labs.length){msg='مفيش ورديات';render();return}
+ var sh=(g('clsh')||labs[0]);var dt=g('cldt')||today();
+ var a=parseFloat(g('clin'))||0,b=parseFloat(g('clout'))||0,w=qwal();
+ if(!(a>0)&&!(b>0)){msg='اكتب إيراد الوردية أو مصروفها';render();return}
+ var tag='cl|'+shKey(sh)+'|'+dt;
+ D=D.filter(function(x){return x.close!==tag});
+ var eid=Date.now();
+ if(a>0)D.push({id:eid,type:'in',cat:sh,amount:a,wallet:w,who:'',note:'إقفال وردية',date:dt,paid:false,close:tag});
+ if(b>0)D.push({id:eid+1,type:'out',cat:'مصروف الوردية',amount:b,wallet:w,who:'',note:'إقفال وردية',date:dt,paid:false,from:sh,close:tag});
+ save();CL={};msg='اتقفلت '+sh+' - '+dt;render()}
 function shStmt(l){SHST=(SHST&&shKey(SHST)===shKey(l))?null:l;render()}
 function shDefFor(lbl){lbl=(shLabels().filter(function(l){return shKey(l)===shKey(lbl)})[0]||lbl);
  var side=shSide(lbl),inc=0,exp=0,def=0,rows=[];
@@ -1103,7 +1140,7 @@ function tablesHtml(){var h=pdfBtn('الجداول'),ln=debtRows('lent'),ow=debt
   '<div class="kpi"><div class="lab">عليّ</div><div class="val debt">'+fmtT(oweT)+'</div><span class="view" onclick="scrollSec(\'الدائنين\')">عرض</span></div>'+
   '<div class="kpi"><div class="lab">ليّ عند الناس</div><div class="val in">'+fmtT(lentT)+'</div><span class="view" onclick="scrollSec(\'المدينين\')">عرض</span></div>'+
   '<div class="kpi"><div class="lab">في المحافظ</div><div class="val">'+fmtT(cashT)+'</div><span class="view" onclick="scrollSec(\'المحافظ\')">عرض</span></div></div>'+
-  '<small style="margin-top:12px">التعديل والإضافة من التبويبات زي ما هي.</small></div>';
+  '<small style="margin-top:12px">الجداول للعرض بس — التسجيل من «تسجيل» أو «إقفال».</small></div>';
  shLabels().forEach(function(l,ix){var z=shDefFor(l),rowsL=zShiftRows(l).filter(function(r){return r.out>0});
   var _b=kvT('البند','المبلغ',[['دخل الوردية',fmtT(z.i),'in'],['نصيبه من مصاريف التاكسي (إجمالي)',fmtT(z.o),'out'],['العجز المتبقي',fmtT(z.def),z.def>0?'out':'in']],true);
   _b+=(rowsL.length?('<table class="grid" style="margin-top:8px"><thead><tr><th>التاريخ</th><th>البند</th><th>نصيبه</th></tr></thead><tbody>'+rowsL.map(function(r){return '<tr><td class="dt">'+zDate(r.d)+'</td><td class="nt">'+esc(r.detail)+'</td><td class="n">'+fmtT(r.out)+'</td></tr>'}).join('')+'</tbody></table>'):'<div style="color:#888;padding:6px 0">مفيش مصاريف عليها نصيب للوردية دي</div>');
@@ -1342,6 +1379,8 @@ function auditRun(){var res=[],bad=0;
  res.push({ok:true,t:_hid.length?('بنود فاضية مش ظاهرة في القوايم (زي ما هي في البيانات): '+_hid.join('، ')):'كل البنود الظاهرة عليها حركات'});
  var _dup=[];['in','out'].forEach(function(ty){var m={};CATS[ty].forEach(function(c){var k=nk(c);if(m[k]&&m[k]!==c){if(_dup.indexOf(c)<0)_dup.push(c+' = '+m[k])}else m[k]=c})});
  res.push({ok:true,t:_dup.length?('بنود مكررة بنفس الاسم (بتظهر مرة واحدة): '+_dup.join('، ')):'مفيش بنود مكررة'});
+ var _cl=D.filter(function(x){return x.close});
+ res.push({ok:true,t:_cl.length?('إقفال الورديات: '+_cl.length+' حركة في الدفتر — مفيش أرقام مكتوبة بإيد'):'مفيش إقفالات ورديات لسه'});
  var _kom=Object.keys(srcDef()).filter(function(c){return isKomCat(c)});
  res.push({ok:!_kom.length,t:'الكمسيون مش داخل في أي عجز'+( _kom.length?(' ('+_kom.join('، ')+')'):'')});
  if(_kom.length)bad++;
@@ -1685,11 +1724,12 @@ if(cur===5){
   h+='<div class="card"><h3>البيانات اللي عندك</h3>'+kvT('الحاجة','العدد',[['الحركات',D.length,''],['الالتزامات',OB.length,''],['الأقساط والجمعيات',QS.length,''],['دائنين ومدينين',D.filter(function(x){return x.type==='owe'||x.type==='lent'}).length,''],['المحافظ',W.length,'']],true)+(QS.length?('<small>الجمعيات والأقساط: '+QS.map(function(q){return esc(q.name)+' (الباقي '+fmtT(qRem(q))+')'}).join(' • ')+'</small>'):'<small style="color:#b3261e">مفيش أي جمعية أو قسط محفوظ في المتصفح ده.</small>')+'</div>';
   h+='<div class="card"><h3>تحديث التطبيق</h3><small>بيجيب آخر نسخة من التطبيق من غير ما يمسح أي حاجة من بياناتك</small><button class="sm" onclick="forceUpdate()">تحديث التطبيق</button></div><div class="msg">'+esc(msg)+'</div>';
  }
+ if(cur===11){h+=closeScreen()}
  if(cur===10){h+=pdfBtn('الخطة');h+=planHtml()}  if(cur===8){h+=tablesHtml()}
  document.getElementById('m').innerHTML=h+edHtml()+catDetHtml();hintOnce();try{catVis()}catch(e){}
  if(FS){['a','wl','n','d','fr'].forEach(function(k){var e=document.getElementById(k);if(e&&FS[k]!=='')e.value=FS[k]});FS=null}
  if(cur===0&&SPLIT)updRem()}
-if(store){loadCfg();trLoad();load();planLoad();migr179();seedNbq();seedKomOut();nbqLoad();healWallets();migr182();linkPass();ensureWeekly()}checkHash();render();try{verCheck()}catch(e){}
+if(store){loadCfg();trLoad();load();planLoad();migr179();seedNbq();seedKomOut();seedShExp();nbqLoad();healWallets();migr182();linkPass();ensureWeekly()}checkHash();render();try{verCheck()}catch(e){}
 try{window.addEventListener('hashchange',function(){checkHash();render()})}catch(e){}
 try{document.getElementById('vl').textContent=APPV.replace('khazna2-','')}catch(e){}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){try{verCheck()}catch(e){}}});
