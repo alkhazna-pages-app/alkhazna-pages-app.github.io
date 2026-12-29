@@ -1,8 +1,8 @@
 const P='khazna2-v';
-const V='khazna2-v56';
+const V='khazna2-v57';
 const OCRC='khazna2-ocr';
 const OCRH=['cdn.jsdelivr.net','tessdata.projectnaptha.com','unpkg.com'];
-const FILES=['./','./index.html','./manifest.webmanifest'];
+const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 const MDB='khazna2-shell',MST='s';
 function mopen(){return new Promise(function(res,rej){try{var r=indexedDB.open(MDB,1);r.onupgradeneeded=function(){try{r.result.createObjectStore(MST)}catch(e){}};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}}catch(e){rej(e)}})}
 function mPut(k,v){return mopen().then(function(d){return new Promise(function(res,rej){try{var t=d.transaction(MST,'readwrite');t.objectStore(MST).put(v,k);t.oncomplete=function(){d.close();res(1)};t.onerror=function(){d.close();rej(t.error)}}catch(e){try{d.close()}catch(x){};rej(e)}})}).catch(function(){})}
