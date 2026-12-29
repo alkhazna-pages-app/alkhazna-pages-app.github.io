@@ -1,5 +1,5 @@
 const P='khazna2-v';
-const V='khazna2-v57';
+const V='khazna2-v58';
 const OCRC='khazna2-ocr';
 const OCRH=['cdn.jsdelivr.net','tessdata.projectnaptha.com','unpkg.com'];
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
