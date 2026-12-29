@@ -184,7 +184,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:none
 <main id="m"></main>
 <nav><button id="t0" onclick="tab(0)"><span class="ni">🏠</span>تسجيل</button><button id="t8" onclick="tab(11)"><span class="ni">🔒</span>إقفال</button><button id="t9" onclick="tab(12)"><span class="ni">🛠</span>صيانة</button><button id="t1" onclick="tab(1)"><span class="ni">📒</span>السجل</button><button id="t2" onclick="tab(2)"><span class="ni">📊</span>الملخص</button><button id="t3" onclick="tab(3)"><span class="ni">📅</span>التزامات</button><button id="t5" onclick="tab(5)"><span class="ni">🤝</span>دائنين</button><button id="t7" onclick="tab(10)"><span class="ni">🎯</span>الخطة</button><button id="t6" onclick="tab(8)"><span class="ni">📋</span>جداول</button></nav>
 <script>
-var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,NEWK=false,SHST=null,ZDET=null,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v57',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],KOMOUT=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,pendDel=null,DPAY=null,QP=null,RP=null,LP=null;
+var KEY='kh2.v1',OBK='kh2.ob.v1',QK='kh2.qs.v1',HK='kh2.hide',D=[],OB=[],QS=[],HIDE=false,PER='month',LPER='all',LQ='',SPLIT=false,SL=[],WSPLIT=false,WLS=[],LF='',NEWC=false,NEWK=false,SHST=null,ZDET=null,LAST=null,FS=null,cur=0,type='out',msg='',store,APPV='khazna2-v58',CARIN=[],CAROUT=[],DAILY=[],NOFROM=[],KOMOUT=[],PIN='',QCAT=null,pendC=null,pendA=null,pendOB=null,pendDel=null,DPAY=null,QP=null,RP=null,LP=null;
 try{localStorage.setItem('_t','1');localStorage.removeItem('_t');store=localStorage}catch(e){store=null}
 function load(){try{D=JSON.parse(store.getItem(KEY)||'[]')}catch(e){D=[]}try{OB=JSON.parse(store.getItem(OBK)||'[]')}catch(e){OB=[]}try{QS=JSON.parse(store.getItem(QK)||'[]')}catch(e){QS=[]}HIDE=store.getItem(HK)==='1'}
 function saveOB(){if(store)store.setItem(OBK,JSON.stringify(OB));bkTouch()}
@@ -238,7 +238,7 @@ function bkRestoreSnap(i){var sn=bkSnaps(),it=sn[i];if(!it)return;
 function bkFileBtn(txt,cls){return '<label class="'+cls+'" style="display:inline-block;text-align:center;cursor:pointer;margin:0">'+txt+'<input type="file" accept=".json,application/json" onchange="bkRestoreFile(event)" style="display:none"></label>'}
 function bkCard(){var sn=bkSnaps();
  var h='<div class="card" id="cbk"><h3>نسخة احتياطية</h3>';
- h+='<small style="display:block;margin-bottom:8px">آخر حفظ: <b dir="ltr" style="display:inline-block">'+esc(bkLastTxt())+'</b> — التطبيق بيحفظ نسخة لوحده مع كل حركة.</small>';
+ h+='<small style="display:block;margin-bottom:8px">آخر حفظ: <b dir="ltr" style="unicode-bidi:isolate;display:inline-block">'+esc(bkLastTxt())+'</b> — التطبيق بيحفظ نسخة لوحده مع كل حركة.</small>';
  h+='<button class="save" onclick="backup()">احفظ نسخة على تليفونك</button>';
  h+='<div style="display:flex;gap:7px;margin-top:8px"><button class="sm" style="flex:1" onclick="bkRestoreSpare()">استعادة النسخة المحفوظة</button>'+bkFileBtn('استعادة من ملف','sm')+'</div>';
  if(sn.length){h+='<small style="display:block;margin-top:10px">نسخ محفوظة أوتوماتيك</small>';
